@@ -18,7 +18,7 @@
  /* jshint -W097 */
 'use strict';
 
-const PONYMAIL_VERSION = "1.0.1"; // Current version of Pony Mail Foal
+const PONYMAIL_VERSION = "0.1.0"; // Current version of Pony Mail Foal, kept in step with PONYMAIL_FOAL_VERSION in server/main.py
 
 let G_apiURL = ''; // external API URL. Usually left blank.
 
