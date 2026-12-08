@@ -60,8 +60,8 @@ Updated manually for milestone releases.
 
 ### Foal Javascript Version
 
-A static string (`const PONYMAIL_VERSION = "1.0.1";`) in `webui/js/source/aavariables.js`.
-Updated manually for milestone releases.
+A static string (`const PONYMAIL_VERSION = "0.1.0";`) in `webui/js/source/aavariables.js`.
+Updated manually for milestone releases, together with the Foal version above so both report the same value.
 
 ---
 
@@ -87,7 +87,7 @@ The ponymail.js file contains additional version information:
 ```javascript
 const PONYMAIL_REVISION = '9f32148';
 
-const PONYMAIL_VERSION = "1.0.1";
+const PONYMAIL_VERSION = "0.1.0";
 ```
 
 The html files also include the PONYMAIL_REVISION value in links to css and js files:
