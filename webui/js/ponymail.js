@@ -16,7 +16,7 @@
 */
 // THIS IS AN AUTOMATICALLY COMBINED FILE. PLEASE EDIT THE source/ FILES!
 
-const PONYMAIL_REVISION = '8c7f01f';
+const PONYMAIL_REVISION = 'e4c4e15';
 
 
 /******************************************
