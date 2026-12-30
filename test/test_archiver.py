@@ -22,7 +22,25 @@ import sys
 import email.errors
 import email.header
 import email.utils
+import pytest
 from tools import archiver
+
+
+@pytest.mark.parametrize("policy", [email.policy.default, email.policy.SMTPUTF8, email.policy.compat32])
+def test_nested_angle_bracket_boundary(monkeypatch: pytest.MonkeyPatch, policy: email.policy.Policy) -> None:
+    monkeypatch.setattr(archiver, "policy", policy)
+    raw = (
+        b'Content-Type: multipart/mixed; boundary="outer"\r\n\r\n'
+        b'--outer\r\nContent-Type: multipart/mixed; boundary="<<001-3e1dcd5a-119e>>"\r\n\r\n'
+        b'--<<001-3e1dcd5a-119e>>\r\nContent-Type: text/plain\r\n\r\nhello\r\n'
+        b'--<<001-3e1dcd5a-119e>>\r\nContent-Type: application/octet-stream\r\n'
+        b'Content-Transfer-Encoding: base64\r\n\r\nYWJj\r\n'
+        b'--<<001-3e1dcd5a-119e>>--\r\n--outer--\r\n'
+    )
+    message = archiver.parse_message(raw)
+    parts = [part for part in message.walk() if not part.is_multipart()]
+    assert [part.get_payload(decode=True) for part in parts] == [b"hello", b"abc"]
+
 
 def show(dict):
     for key in dict.keys():
