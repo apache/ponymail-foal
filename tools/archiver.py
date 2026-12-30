@@ -40,6 +40,7 @@ sub someone to the list(s) and add this to their .forward file:
 import argparse
 import base64
 import collections
+import datetime
 import email.header
 import email.utils
 import email.policy
@@ -564,7 +565,9 @@ class Archiver(object):  # N.B. Also used by import-mbox.py
         else:
             epoch = int(email.utils.mktime_tz(message_date))
         # message_date calculations are all done, prepare the index entry
-        date_as_string = time.strftime("%Y/%m/%d %H:%M:%S", time.gmtime(epoch))
+        # Windows gmtime rejects negative timestamps, including archived mail from before 1970.
+        utc_date = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(seconds=epoch)
+        date_as_string = utc_date.strftime("%Y/%m/%d %H:%M:%S")
         body = self.message_body(msg)
         attachments, contents = message_attachments(msg)
         irt = ""
