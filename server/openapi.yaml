@@ -251,6 +251,31 @@ components:
           description: Every single email in the thread, as an array
           items:
             $ref: '#/components/schemas/CompactEmailResponse'
+    StatsRequest:
+      allOf:
+        - $ref: '#/components/schemas/SearchRequest'
+        - type: object
+          properties:
+            since:
+              type: integer
+              description: >-
+                Unix timestamp in seconds. Return changed=false if no matching
+                messages have an epoch greater than this value.
+              example: 1700000000
+            quick:
+              type: boolean
+              description: >-
+                When present, return only statistical email data and omit
+                thread and participant details. Can be combined with since.
+    UnchangedStatsResponse:
+      type: object
+      required:
+        - changed
+      properties:
+        changed:
+          type: boolean
+          enum: [false]
+          description: No matching messages were found after the supplied timestamp.
     StatsResponse:
       properties:
         active_months:
@@ -572,7 +597,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SearchRequest'
+              $ref: '#/components/schemas/StatsRequest'
         description: Search parameters
         required: true
       responses:
@@ -580,7 +605,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StatsResponse'
+                anyOf:
+                  - $ref: '#/components/schemas/StatsResponse'
+                  - $ref: '#/components/schemas/UnchangedStatsResponse'
           description: 200 Response
         '500':
           content:
