@@ -25,9 +25,8 @@ import aiosmtplib
 import fnmatch
 import typing
 import aiohttp.web
-import uuid
 
-COMPOSER_VERSION = "0.5"  # Bump when changing logic
+COMPOSER_VERSION = "0.6"  # Bump when changing logic
 
 async def process(
     server: plugins.server.BaseServer,
@@ -72,7 +71,7 @@ async def process(
             msg["To"] = to
             msg["Subject"] = str(email.header.Header(subject, "utf-8"))
             msg["Date"] = email.utils.formatdate()
-            msg["Message-ID"] = f"<pony-{str(uuid.uuid4())}-{to}>"
+            msg["Message-ID"] = email.utils.make_msgid(idstring="pony")
             msg["User-Agent"] = "Apache Pony Mail Foal Composer v/%s" % COMPOSER_VERSION
             msg.set_charset("utf-8")
             msg.set_content(body)
