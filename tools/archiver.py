@@ -41,6 +41,7 @@ import argparse
 import base64
 import collections
 import email.header
+import email.message
 import email.utils
 import email.policy
 import email.headerregistry
@@ -124,9 +125,24 @@ def mbox_source(b: bytes) -> str:
         # No, so must use base64 to avoid corruption on re-encoding
         return encode_base64(b)
 
+class _ArchiveMessage(email.message.Message):
+    def get_boundary(self, failobj: typing.Any = None) -> typing.Any:
+        # get_param already removes the quotes. A second unquote in
+        # collapse_rfc2231_value strips literal angle brackets (issue #231).
+        boundary = self.get_param("boundary")
+        if isinstance(boundary, str) and boundary.startswith("<") and boundary.endswith(">"):
+            return boundary.rstrip()
+        return super().get_boundary(failobj)
+
+
+class _ArchiveEmailMessage(_ArchiveMessage, email.message.EmailMessage):
+    """Keep the EmailMessage API for the default and SMTPUTF8 policies."""
+
+
 # Common method shared with import-mbox to ensure consistency
-def parse_message(raw_message):
-    return email.message_from_bytes(raw_message, policy=policy)
+def parse_message(raw_message: bytes) -> email.message.Message:
+    factory = _ArchiveMessage if policy is email.policy.compat32 else _ArchiveEmailMessage
+    return email.message_from_bytes(raw_message, _class=factory, policy=policy)
 
 def parse_attachment(
     part: email.message.Message,
