@@ -489,8 +489,12 @@ class Archiver(object):  # N.B. Also used by import-mbox.py
                 lid = lid.replace(self.cropout, "")
 
         def default_empty_string(value):
-            return re.sub(r"\r?\n(?=[ \t])", "", str(value)) if value else ""
+            return str(value) if value else ""
         msg_metadata = dict([(k, default_empty_string(msg.get(k))) for k in self.HDR_KEYS])
+        for key in ("subject", "references", "in-reply-to"):
+            if key in msg_metadata:
+                msg_metadata[key] = re.sub(r"\r?\n(?=[ \t])", "", msg_metadata[key])
+
         mid = (
             hashlib.sha224(
                 str("%s-%s" % (lid, msg_metadata["archived-at"])).encode("utf-8")
