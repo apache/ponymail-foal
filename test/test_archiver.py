@@ -51,3 +51,18 @@ def test_archiver_1():
     print(_irt)
     print("--skipit--")
     print(skipit)
+
+
+def test_folded_headers_are_unfolded_in_metadata():
+    raw = (
+        b"From: Sender <sender@example.org>\r\n"
+        b"Subject: A long\r\n subject\r\n"
+        b"References: <first@example.org>\r\n\t<second@example.org>\r\n"
+        b"Message-ID: <message@example.org>\r\n"
+        b"Date: Mon, 01 Jan 2024 12:00:00 +0000\r\n\r\nBody"
+    )
+    message = email.message_from_bytes(raw, policy=email.policy.compat32)
+    archie = archiver.Archiver()
+    document, _, metadata, _, _ = archie.compute_updates("a.b.c.d", False, message, raw)
+    assert document["subject"] == "A long subject"
+    assert metadata["references"] == "<first@example.org>\t<second@example.org>"
