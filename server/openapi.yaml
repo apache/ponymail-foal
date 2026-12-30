@@ -8,6 +8,142 @@ info:
     name: Apache 2.0
     url: 'http://www.apache.org/licenses/LICENSE-2.0.html'
 components:
+  parameters:
+    Query_id:
+      name: id
+      in: query
+      required: true
+      schema:
+        type: string
+      description: The ID (document id or message-id) of the email to fetch
+    Query_listid:
+      name: listid
+      in: query
+      required: false
+      schema:
+        type: string
+      description: The List ID the email must adhere to (only if searching by Message-ID header)
+    Query_list:
+      name: list
+      in: query
+      required: true
+      schema:
+        type: string
+      description: The list part of the mailing list(s) to search. Can be * for wildcard search
+    Query_domain:
+      name: domain
+      in: query
+      required: true
+      schema:
+        type: string
+      description: The domain part of the mailing list(s) to search.  Can be * for wildcard search
+    Query_date:
+      name: date
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Optional year-month date to search within
+    Query_s:
+      name: s
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Optional start year-month date to search from
+    Query_e:
+      name: e
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Optional end year-month date to search to
+    Query_d:
+      name: d
+      in: query
+      required: false
+      schema:
+        type: string
+      description: 'Optional advanced date parameters. There are various options for specifying the date
+        range:
+
+        - a single month: yyyy-mm
+
+        - gte (greater than or equal) or lte (less than or equal) a number of Months, weeks, years or days
+        (Mwyd)
+
+        - dfr=yyyy-mm-dd|dto=yyy-mm-dd - a range of days (inclusive)
+
+        '
+    Query_dfrom:
+      name: dfrom
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Optional start date, expressed as days ago. Used with dto.
+    Query_dto:
+      name: dto
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Optional start date, expressed as days to capture starting from dfrom
+    Query_q:
+      name: q
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Free text query to search for. Can use + or - to denote mandatory presence or absence
+        of words
+    Query_header_from:
+      name: header_from
+      in: query
+      required: false
+      schema:
+        type: string
+      description: 'Optional From: header search for narrowing down results'
+    Query_header_subject:
+      name: header_subject
+      in: query
+      required: false
+      schema:
+        type: string
+      description: 'Optional Subject: header search for narrowing down results'
+    Query_header_body:
+      name: header_body
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Optional body-only search parameters
+    Query_header_to:
+      name: header_to
+      in: query
+      required: false
+      schema:
+        type: string
+      description: 'Optional To: header search for narrowing down results'
+    Query_header_messageid:
+      name: header_messageid
+      in: query
+      required: false
+      schema:
+        type: string
+      description: 'Optional Message-Id: header search for narrowing down results'
+    Query_since:
+      name: since
+      in: query
+      schema:
+        type: integer
+      description: Unix timestamp for conditional stats requests.
+    Query_quick:
+      name: quick
+      in: query
+      schema:
+        type: boolean
+      description: When present, omit thread and participant details.
   schemas:
     ActionResponse:
       properties:
@@ -481,6 +617,21 @@ paths:
       security:
       - cookieAuth: []
       summary: Fetches a single email and returns it as a JSON object
+    get:
+      summary: Fetches a single email and returns it as a JSON object
+      parameters:
+      - $ref: '#/components/parameters/Query_id'
+      - $ref: '#/components/parameters/Query_listid'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleEmailResponse'
+      security:
+      - cookieAuth: []
+
   /api/mbox.json:
     post:
       requestBody:
@@ -509,10 +660,80 @@ paths:
   #   TBA
   # /api/oauth.json:
   #   TBA
-  # /api/pminfo.json:
-  #   TBA
-  # /api/preferences.json:
-  #   TBA
+
+    get:
+      summary: Returns a list or search result in mbox file format
+      parameters:
+      - $ref: '#/components/parameters/Query_list'
+      - $ref: '#/components/parameters/Query_domain'
+      - $ref: '#/components/parameters/Query_date'
+      - $ref: '#/components/parameters/Query_s'
+      - $ref: '#/components/parameters/Query_e'
+      - $ref: '#/components/parameters/Query_d'
+      - $ref: '#/components/parameters/Query_dfrom'
+      - $ref: '#/components/parameters/Query_dto'
+      - $ref: '#/components/parameters/Query_q'
+      - $ref: '#/components/parameters/Query_header_from'
+      - $ref: '#/components/parameters/Query_header_subject'
+      - $ref: '#/components/parameters/Query_header_body'
+      - $ref: '#/components/parameters/Query_header_to'
+      - $ref: '#/components/parameters/Query_header_messageid'
+      responses:
+        '200':
+          description: Mbox file contents
+          content:
+            text/plain:
+              schema:
+                type: string
+      security:
+      - cookieAuth: []
+  /api/pminfo.json:
+    get:
+      summary: Returns public archive activity information
+      responses:
+        '200':
+          description: Public activity data
+          content:
+            application/json:
+              schema:
+                type: object
+    post:
+      summary: Returns public archive activity information
+      responses:
+        '200':
+          description: Public activity data
+          content:
+            application/json:
+              schema:
+                type: object
+  /api/preferences.json:
+    get:
+      summary: Returns user preferences and available mailing lists
+      responses:
+        '200':
+          description: Preferences for the current session
+          content:
+            application/json:
+              schema:
+                type: object
+    post:
+      summary: Returns user preferences and available mailing lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                oauth:
+                  type: boolean
+                  description: Return OAuth provider information when enabled.
+      responses:
+        '200':
+          description: Preferences for the current session
+          content:
+            application/json:
+              schema:
+                type: object
   /api/source.json:
     post:
       requestBody:
@@ -591,6 +812,21 @@ paths:
       security:
       - cookieAuth: []
       summary: Fetches the raw mbox source of an email
+    get:
+      summary: Fetches the raw mbox source of an email
+      parameters:
+      - $ref: '#/components/parameters/Query_id'
+      - $ref: '#/components/parameters/Query_listid'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            text/plain:
+              schema:
+                type: string
+      security:
+      - cookieAuth: []
+
   /api/stats.json:
     post:
       requestBody:
@@ -616,6 +852,35 @@ paths:
       security:
       - cookieAuth: []
       summary: Searches the archives and returns the results that match
+    get:
+      summary: Searches the archives and returns the results that match
+      parameters:
+      - $ref: '#/components/parameters/Query_list'
+      - $ref: '#/components/parameters/Query_domain'
+      - $ref: '#/components/parameters/Query_date'
+      - $ref: '#/components/parameters/Query_s'
+      - $ref: '#/components/parameters/Query_e'
+      - $ref: '#/components/parameters/Query_d'
+      - $ref: '#/components/parameters/Query_dfrom'
+      - $ref: '#/components/parameters/Query_dto'
+      - $ref: '#/components/parameters/Query_q'
+      - $ref: '#/components/parameters/Query_header_from'
+      - $ref: '#/components/parameters/Query_header_subject'
+      - $ref: '#/components/parameters/Query_header_body'
+      - $ref: '#/components/parameters/Query_header_to'
+      - $ref: '#/components/parameters/Query_header_messageid'
+      - $ref: '#/components/parameters/Query_since'
+      - $ref: '#/components/parameters/Query_quick'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatsResponse'
+      security:
+      - cookieAuth: []
+
   /api/thread.json:
     post:
       requestBody:
@@ -641,3 +906,18 @@ paths:
       security:
       - cookieAuth: []
       summary: Fetches an email thread based on a parent email
+
+    get:
+      summary: Fetches an email thread based on a parent email
+      parameters:
+      - $ref: '#/components/parameters/Query_id'
+      - $ref: '#/components/parameters/Query_listid'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadResponse'
+      security:
+      - cookieAuth: []
