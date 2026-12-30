@@ -23,8 +23,10 @@ from elasticsearch import AsyncElasticsearch, Elasticsearch, helpers
 from elasticsearch.helpers import async_scan
 
 if not __package__:
+    import archiver
     from plugins import generators, textlib # pylint: disable=no-name-in-module
 else:
+    from . import archiver
     from .plugins import generators, textlib # pylint: disable=no-name-in-module
 
 import argparse
@@ -35,7 +37,6 @@ import multiprocessing
 import time
 import sys
 import typing
-import archiver
 
 # Increment this number whenever breaking changes happen in the migration workflow:
 MIGRATION_MAGIC_NUMBER = "2"
@@ -51,8 +52,6 @@ class MultiDocProcessor:
     def __init__(self, old_es_url: str, new_es_url: str, target: typing.Callable, num_processes: int = 8, graceful: bool = False):
         self.processes = []
         self.queues = []
-        self.target = target
-        self.graceful = graceful
         self.manager = multiprocessing.Manager()
         self.lock = self.manager.Lock()
         self.processed = self.manager.Value("i", 0)
@@ -68,6 +67,10 @@ class MultiDocProcessor:
                     q,
                     old_es_url,
                     new_es_url,
+                    target,
+                    graceful,
+                    self.lock,
+                    self.processed,
                 ),
             )
             self.queues.append(q)
@@ -115,19 +118,22 @@ class MultiDocProcessor:
                 % (processed, (total - processed), time_left_str, docs_per_second)
             )
 
-    def start(self, queue, old_es_url, new_es_url):
+    @staticmethod
+    def start(queue: typing.Any, old_es_url: str, new_es_url: str, target: typing.Callable,
+              graceful: bool, lock: typing.Any, processed: typing.Any) -> None:
+        """Pass only the shared proxies to spawned workers, never the manager itself."""
         old_es = Elasticsearch([old_es_url])
         new_es = Elasticsearch([new_es_url])
-        bulk_array = []
+        bulk_array: typing.List[dict] = []
         while True:
             params = queue.get()
             if params == "SIGHUP":  # Push stragglers
                 if bulk_array:
-                    bulk_push(bulk_array, new_es, self.graceful)
+                    bulk_push(bulk_array, new_es, graceful)
                     bulk_array[:] = []
             elif params == "DONE":  # Close up shop completely
                 if bulk_array:
-                    bulk_push(bulk_array, new_es, self.graceful)
+                    bulk_push(bulk_array, new_es, graceful)
                 old_es.close()
                 new_es.close()
                 return
@@ -135,19 +141,19 @@ class MultiDocProcessor:
                 as_list = list(params)
                 as_list.insert(0, old_es)
                 try:
-                    ret_val = self.target(*as_list)
+                    ret_val = target(*as_list)
                 except Exception: # TODO: narrow exception
-                    if self.graceful:
+                    if graceful:
                         print("Unexpected error:", sys.exc_info()[0])
                     else:
                         print("Unexpected error:", sys.exc_info()[0])
                         raise
                 if ret_val:
                     bulk_array.extend(ret_val)
-                with self.lock:
-                    self.processed.value += 1
+                with lock:
+                    processed.value += 1
                 if len(bulk_array) >= 200:
-                    bulk_push(bulk_array, new_es, self.graceful)
+                    bulk_push(bulk_array, new_es, graceful)
                     bulk_array[:] = []
 
 
@@ -352,10 +358,6 @@ if __name__ == "__main__":
         help="Fail gracefully and continue if a processing error occurs",
         action='store_true'
     )
-    # the default on macOS is spawn, but this fails with:
-    #  ForkingPickler(file, protocol).dump(obj)
-    # TypeError: cannot pickle 'weakref' object
-    # Work-round: allow override of start method
     parser.add_argument(
         "--start_method",
         help="Override start method (e.g. fork on macos)",
