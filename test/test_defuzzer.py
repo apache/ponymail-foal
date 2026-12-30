@@ -22,6 +22,25 @@ import pytest
 
 from server.plugins.defuzzer import defuzz
 
+
+@pytest.mark.parametrize("field", ["from", "subject", "body", "to"])
+def test_negative_header_phrase(field: str) -> None:
+    data = {"list": "dev", "domain": "ponymail.apache.org", "header_" + field: "-old release"}
+    query = defuzz(data)
+    assert query["must_not"] == [{"match_phrase": {field: "old release"}}]
+    assert len(query["must"]) == 2  # list and date range
+
+
+def test_literal_header_hyphens() -> None:
+    query = defuzz({"list": "dev", "domain": "ponymail.apache.org",
+                    "header_subject": "--draft", "header_messageid": "-id@example.org",
+                    "header_to": "dev-list@example.org", "header_body": "-"})
+    assert "must_not" not in query
+    for field, value in [("subject", "-draft"), ("message-id", "-id@example.org"),
+                         ("to", "dev-list@example.org"), ("body", "-")]:
+        assert {"match_phrase": {field: value}} in query["must"]
+
+
 def test_defuzzer_0():
     with pytest.raises(ValueError) as excinfo:
         defuzz({})

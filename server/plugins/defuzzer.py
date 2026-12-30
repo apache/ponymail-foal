@@ -218,6 +218,12 @@ def defuzz(formdata: dict, nodate: bool = False, list_override: typing.Optional[
             # '-' not allowed in variable names, so we convert here
             if header == 'messageid':
                 header = 'message-id'
+            elif isinstance(hvalue, str) and hvalue.startswith("-") and len(hvalue) > 1:
+                # As in free text, -- escapes a literal leading hyphen.
+                if not hvalue.startswith("--"):
+                    must_not.append({"match_phrase": {header: hvalue[1:]}})
+                    continue
+                hvalue = hvalue[1:]
             must.append({"match_phrase": {header: hvalue}})
 
     query_as_bool = {"must": must}

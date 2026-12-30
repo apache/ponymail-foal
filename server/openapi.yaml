@@ -204,19 +204,19 @@ components:
           type: string
           example: "apples +oranges -bananas"
         header_from:
-          description: "Optional From: header search for narrowing down results"
+          description: "From: prefix a phrase with - to exclude it or -- for a literal leading hyphen."
           type: string
           example: janedoe@example.org
         header_subject:
-          description: "Optional Subject: header search for narrowing down results"
+          description: "Subject: prefix a phrase with - to exclude it or -- for a literal leading hyphen."
           type: string
           example: "weekly meeting on friday"
         header_body:
-          description: "Optional body-only search parameters"
+          description: "Body: prefix a phrase with - to exclude it or -- for a literal leading hyphen."
           type: string
           example: "This was a great idea"
         header_to:
-          description: "Optional To: header search for narrowing down results"
+          description: "To: prefix a phrase with - to exclude it or -- for a literal leading hyphen."
           type: string
           example: janedoe@example.org
         header_messageid:
