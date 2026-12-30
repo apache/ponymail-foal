@@ -16,7 +16,6 @@
 # limitations under the License.
 
 """Endpoint for sending emails to the list via the UI"""
-import aiohttp.web
 import plugins.server
 import plugins.session
 import email.message
@@ -25,18 +24,9 @@ import email.header
 import aiosmtplib
 import fnmatch
 import typing
-import uuid
+import aiohttp.web
 
 COMPOSER_VERSION = "0.6"  # Bump when changing logic
-
-def make_message_id(sender: str) -> str:
-    """Generate an ID using the sender domain when it is available."""
-    address = email.utils.parseaddr(sender)[1]
-    _, separator, domain = address.rpartition("@")
-    if not separator or not domain:
-        return email.utils.make_msgid(idstring="pony")
-    return f"<pony-{uuid.uuid4()}@{domain}>"
-
 
 async def process(
     server: plugins.server.BaseServer,
@@ -81,7 +71,7 @@ async def process(
             msg["To"] = to
             msg["Subject"] = str(email.header.Header(subject, "utf-8"))
             msg["Date"] = email.utils.formatdate()
-            msg["Message-ID"] = make_message_id(session.credentials.email)
+            msg["Message-ID"] = email.utils.make_msgid(idstring="pony")
             msg["User-Agent"] = "Apache Pony Mail Foal Composer v/%s" % COMPOSER_VERSION
             msg.set_charset("utf-8")
             msg.set_content(body)

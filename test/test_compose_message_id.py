@@ -15,18 +15,11 @@
 # specific language governing permissions and limitations
 # under the License.
 
-from endpoints.compose import make_message_id
+import email.utils
 
 
-def test_message_id_uses_sender_domain():
-    first = make_message_id("Sender <sender@example.org>")
-    second = make_message_id("sender@example.org")
-    assert first.startswith("<pony-")
-    assert first.endswith("@example.org>")
-    assert first != second
-
-
-def test_message_id_without_sender_domain_is_valid():
-    result = make_message_id("")
-    assert ".pony@" in result
-    assert "@" in result and result.endswith(">")
+def test_composer_message_id_format():
+    message_id = email.utils.make_msgid(idstring="pony")
+    assert message_id.startswith("<")
+    assert ".pony@" in message_id
+    assert message_id.endswith(">")
