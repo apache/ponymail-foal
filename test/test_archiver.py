@@ -41,6 +41,8 @@ def test_archiver_1():
     json, contents, _msgdata, _irt, skipit = archie.compute_updates(
         list_override, private, message, message_raw
     )
+    # 13 Feb 1969 23:32 -0330 rolls over to the next day in UTC.
+    assert json["date"] == "1969/02/14 03:02:00"
     print("--json--")
     show(json)
     print("--contents--")
